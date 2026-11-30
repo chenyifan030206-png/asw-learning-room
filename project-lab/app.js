@@ -2,7 +2,7 @@
 const G=window.ACC_GUIDED;
 const D=window.ACC_DATA, KEY="mini-adas-project-lab:v1:d20";
 const $=id=>document.getElementById(id);
-const empty=()=>({version:1,drafts:{},answers:{},checked:false,files:{},annotations:[],logs:{},ownStatus:"not_run",reference:false,lessonIndex:0,readLessons:[],lessonNotes:{}});
+const empty=()=>({version:1,drafts:{},answers:{},checked:false,files:{},annotations:[],logs:{},ownStatus:"not_run",reference:false,lessonIndex:0,readLessons:[],lessonNotes:{},classMarks:{},classText:{}});
 let state=empty(),file="template",storageOK=true;
 const safeStrings=(value,keys)=>Object.fromEntries(keys.filter(k=>typeof value?.[k]==="string").map(k=>[k,value[k].slice(0,200000)]));
 const logDefs=[["action","本人完成的操作"],["ai","AI辅助及本人审查方式"],["expected","独立预期及理由"],["observed","实际结果、命令、日志路径（没有则写未执行）"],["problem","遇到的问题、证据及待验证根因"],["next","遗留问题与下一步"],["oral","60–90秒本人项目口述"]];
@@ -17,12 +17,13 @@ function normalize(s){
  n.lessonIndex=Number.isInteger(s.lessonIndex)&&s.lessonIndex>=0&&s.lessonIndex<G.length?s.lessonIndex:0;
  n.readLessons=Array.isArray(s.readLessons)?[...new Set(s.readLessons.filter(id=>G.some(l=>l.id===id)))]:[];
  n.lessonNotes=safeStrings(s.lessonNotes,G.map(l=>l.id));
+ n.classText=safeStrings(s.classText,["question","suggestion","notes"]);n.classMarks={};for(const [id,m] of Object.entries(s.classMarks||{}).slice(0,2000)){if(/^[a-zA-Z0-9_-]{1,100}$/.test(id)&&m&&typeof m.scope==="string"&&/^L0[1-8]:[a-z0-9-]+$/.test(m.scope)&&typeof m.quote==="string"&&typeof m.comment==="string"&&Number.isInteger(m.start)&&Number.isInteger(m.end)&&m.start>=0&&m.end>m.start&&["yellow","blue","green"].includes(m.color)){n.classMarks[id]={scope:m.scope,quote:m.quote.slice(0,5000),comment:m.comment.slice(0,10000),start:m.start,end:m.end,color:m.color};}}
  n.ownStatus=["not_run","attempted","blocked","fail"].includes(s.ownStatus)?s.ownStatus:"not_run";
  n.annotations=Array.isArray(s.annotations)?s.annotations.filter(a=>a&&["template","reference"].includes(a.file)&&typeof a.quote==="string"&&typeof a.note==="string").slice(0,500).map(a=>({file:a.file,quote:a.quote.slice(0,4000),note:a.note.slice(0,8000)})):[];
  return n;
 }
 try{const raw=localStorage.getItem(KEY);if(raw)state=normalize(JSON.parse(raw));}catch(e){storageOK=false;}
-function persist(){try{if(!storageOK)throw Error("storage unavailable");localStorage.setItem(KEY,JSON.stringify(state));$("saveStatus").textContent="已保存 · "+new Date().toLocaleTimeString();}catch(e){$("saveStatus").textContent="自动保存不可用，请导出备份";}updateMetrics();}
+function persist(){try{if(!storageOK)throw Error("storage unavailable");localStorage.setItem(KEY,JSON.stringify(state));$("saveStatus").textContent="已保存 · "+new Date().toLocaleTimeString();}catch(e){$("saveStatus").textContent="自动保存不可用，请导出备份";}updateMetrics();window.labCloudChanged?.();}
 function correctCount(){return D.cases.filter(c=>state.answers[c[0]]===c[3]).length+D.quiz.filter(q=>state.answers[q[0]]===String(q[3])).length;}
 function updateMetrics(){$("readCount").textContent=state.readLessons.length+"/"+G.length;$("draftCount").textContent=D.fields.filter(f=>state.drafts[f[0]]?.trim()).length+"/8";$("quizCount").textContent=(state.checked?correctCount():0)+"/14";}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -54,17 +55,31 @@ for(const m of D.milestones){const div=el("div",undefined,"mile");div.append(el(
 $("search").oninput=renderRoad;
 renderFields();renderFile();renderLab();renderLogs();renderRoad();renderLesson();updateMetrics();$("saveStatus").textContent=storageOK?"当前浏览器 · 自动保存开启":"无法读取本地记录，请先导出或导入备份";tab(["learn","work","docs","lab","evidence","roadmap"].includes(location.hash.slice(1))?location.hash.slice(1):"learn");
 
-function renderLesson(){
- const l=G[state.lessonIndex], nav=$("lessonNav"), body=$("lessonBody");
- nav.replaceChildren();G.forEach((item,i)=>{const b=el("button",item.id+" "+(state.readLessons.includes(item.id)?"✓ ":"")+item.title,i===state.lessonIndex?"selected":"");b.setAttribute("aria-current",i===state.lessonIndex?"step":"false");b.onclick=()=>{state.lessonIndex=i;persist();renderLesson();};nav.append(b);});
- body.replaceChildren();body.append(el("div",l.id+" · "+l.time,"overline"),el("h2",l.title),el("p","本节学完： "+l.goal,"lesson-goal"));
- for(const paragraph of l.paras)body.append(el("p",paragraph));
- const worked=el("div",undefined,"worked");worked.append(el("h3","老师带你看一个例子"),el("p",l.example.replaceAll("\\n","\n")));body.append(worked);
- const check=el("details");check.append(el("summary","先想一想："+l.question),el("p",l.answer));body.append(check);
- const label=el("label","这一节我还不懂什么？（可留空，自动保存）");label.htmlFor="lesson-note";const input=el("textarea");input.id="lesson-note";input.rows=3;input.value=state.lessonNotes[l.id]||"";input.placeholder="例如：为什么有效性不直接用0表示？";input.oninput=()=>{state.lessonNotes[l.id]=input.value;persist();};body.append(label,input);
- $("prevLesson").disabled=state.lessonIndex===0;$("nextLesson").textContent=state.lessonIndex===G.length-1?"标记已读，进入跟做练习":"标记本节已读并继续";
+let pendingMark=null,editingMark=null;
+function markId(){return globalThis.crypto?.randomUUID?.()||"mark-"+Date.now()+"-"+Math.random().toString(36).slice(2);}
+function scopeText(parent,tag,text,scope){const n=el(tag);n.dataset.scope=scope;n.dataset.original=text;parent.append(n);paintScope(n);return n;}
+function paintScope(node){const source=node.dataset.original,marks=Object.entries(state.classMarks).filter(([,m])=>m.scope===node.dataset.scope&&source.slice(m.start,m.end)===m.quote);const cuts=[...new Set([0,source.length,...marks.flatMap(([,m])=>[m.start,m.end])])].sort((a,b)=>a-b);node.replaceChildren();for(let i=0;i<cuts.length-1;i++){const a=cuts[i],b=cuts[i+1],m=marks.find(([,m])=>m.start<=a&&m.end>=b);if(m){const h=el("mark",source.slice(a,b),"mark-"+m[1].color);h.title=m[1].comment||"划线";h.tabIndex=0;h.onclick=()=>editMark(m[0]);h.onkeydown=e=>{if(e.key==="Enter")editMark(m[0]);};node.append(h);}else node.append(document.createTextNode(source.slice(a,b)));}}
+function clearMark(){pendingMark=null;editingMark=null;$("selectedQuote").textContent="尚未选中文字";$("markComment").value="";$("addMark").disabled=true;}
+function editMark(id){const m=state.classMarks[id];if(!m)return;pendingMark={...m};editingMark=id;$("selectedQuote").textContent=m.quote;$("markComment").value=m.comment;$("markColor").value=m.color;$("addMark").disabled=false;}
+function captureSelection(){const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0),a=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentElement)?.closest("[data-scope]"),b=(r.endContainer.nodeType===1?r.endContainer:r.endContainer.parentElement)?.closest("[data-scope]");if(!a||a!==b||!a.closest("#lessonBody"))return;const prefix=document.createRange();prefix.selectNodeContents(a);prefix.setEnd(r.startContainer,r.startOffset);const start=prefix.toString().length,quote=r.toString(),end=start+quote.length;if(!quote.trim()||quote.length>5000||a.dataset.original.slice(start,end)!==quote)return;pendingMark={scope:a.dataset.scope,start,end,quote};editingMark=null;$("selectedQuote").textContent=quote;$("markComment").value="";$("addMark").disabled=false;}
+document.addEventListener("selectionchange",captureSelection);
+$("addMark").onclick=()=>{if(!pendingMark)return;const id=editingMark||markId();state.classMarks[id]={...pendingMark,color:$("markColor").value,comment:$("markComment").value};persist();clearMark();getSelection()?.removeAllRanges();refreshMarks();};
+$("cancelMark").onclick=clearMark;
+function refreshMarks(){for(const n of document.querySelectorAll("#lessonBody [data-scope]"))paintScope(n);const box=$("classMarks");box.replaceChildren();for(const [id,m] of Object.entries(state.classMarks)){const n=el("div",undefined,"note"),q=el("q",m.quote),p=el("p",m.comment||"（仅划线）"),edit=el("button","编辑"),del=el("button","删除");edit.onclick=()=>editMark(id);del.onclick=()=>{if(confirm("删除这条划线和批注？")){delete state.classMarks[id];persist();clearMark();refreshMarks();}};n.append(el("small",m.scope),q,p,edit,del);box.append(n);}}
+function demo(parent,l){
+ const box=el("div",undefined,"demo");box.append(el("h3","课堂演示 · 观察变化（不是实际ACC控制器）"));
+ if(l.id==="L01"){
+ const slider=el("input");slider.type="range";slider.min="0";slider.max="8";slider.step="1";slider.value="0";slider.setAttribute("aria-label","经过的时间（秒）");const label=el("p"),track=el("div",undefined,"road-demo"),ego=el("span","本车","ego"),lead=el("span","前车","lead");track.append(ego,lead);const result=el("p");function draw(){const t=Number(slider.value),gap=50-5*t;label.textContent="时间 "+t+" s · 本车25 m/s · 前车20 m/s";lead.style.left=(22+gap*1.15)+"%";result.textContent="间距 = 50 − 5 × "+t+" = "+gap+" m。两车假设保持原速度；这里只演示接近过程。";}slider.oninput=draw;box.append(label,slider,track,result);draw();
+ }else if(l.id==="L05"){
+ const select=el("select");select.setAttribute("aria-label","目标测量情景");const cases=[["健康、确认无前车","没有当前跟踪目标，定速候选；不是传感器坏了。"],["上一帧有ID7，本帧暂缺","保留有限预测候选，具体时限D22确定，不能直接按无车加速。"],["长期超时","撤销或降级有效请求，不能冒充健康无目标。"],["收到新ID9","重新确认/初始化目标，不能直接复用ID7的估计。"],["驾驶员取消","取消优先，request_valid=false。"]];cases.forEach(([s],i)=>{const o=el("option",s);o.value=i;select.append(o);});const out=el("p");select.onchange=()=>out.textContent=cases[+select.value][1];box.append(select,out);select.onchange();
+ }else if(l.id==="L06"){
+ const steps=[["接收","25 m/s，ID7，50 m，−5 m/s，已激活"],["检查","单位、时间戳、有效状态，正常候选"],["估计","以后由估计器保存并更新目标状态；本例只说明传递关系"],["功能管理","有效前车 → 跟车候选；取消优先"],["控制与限制","D38–43才实现具体加速度计算，不编造数值"],["输出与反馈","valid/诊断 → 仿真仲裁 → 下一帧测量；真值只进入评价"]];let i=0;const step=el("p"),next=el("button","下一步"),back=el("button","回到第一步");function draw(){step.textContent=(i+1)+"/"+steps.length+" "+steps[i][0]+"： "+steps[i][1];next.disabled=i===steps.length-1;}next.onclick=()=>{i++;draw();};back.onclick=()=>{i=0;draw();};box.append(step,next,back);draw();
+ }else return;parent.append(box);
 }
-$("prevLesson").onclick=()=>{if(state.lessonIndex>0){state.lessonIndex--;persist();renderLesson();$("lessonBody").scrollIntoView({block:"start"});}};
-$("nextLesson").onclick=()=>{const id=G[state.lessonIndex].id;if(!state.readLessons.includes(id))state.readLessons.push(id);if(state.lessonIndex<G.length-1){state.lessonIndex++;persist();renderLesson();$("lessonBody").scrollIntoView({block:"start"});}else{persist();renderLesson();tab("work");$("work").scrollIntoView({block:"start"});}};
-$("toPractice").onclick=()=>{tab("work");$("work").scrollIntoView({block:"start"});};
-$("exportFeedback").onclick=()=>download("D20-learning-feedback.md","# D20 学习反馈\n\n已读："+state.readLessons.join("、")+"（本人标记）\n\n"+G.map(l=>"## "+l.id+" "+l.title+"\n"+(state.lessonNotes[l.id]||"未记录疑问")).join("\n\n")+"\n\n"+evidence());
+function renderLesson(){const nav=$("lessonNav"),body=$("lessonBody");nav.replaceChildren();body.replaceChildren();for(const l of G){const link=el("button",l.id+" · "+l.title);link.onclick=()=>document.getElementById("section-"+l.id).scrollIntoView({block:"start"});nav.append(link);const section=el("article",undefined,"card lesson-card continuous");section.id="section-"+l.id;section.append(el("div",l.id,"overline"),el("h2",l.title),el("p",l.goal,"lesson-goal"));l.paras.forEach((p,i)=>scopeText(section,"p",p,l.id+":p"+i));const w=el("div",undefined,"worked");w.append(el("h3","具体例子"));scopeText(w,"p",l.example.replaceAll("\\n","\n"),l.id+":example");section.append(w);demo(section,l);for(const [i,p] of (l.bridge||[]).entries())scopeText(section,"p",p,l.id+":bridge"+i);if(l.id==="L08"){const brief=el("div",undefined,"worked");brief.append(el("h3","老师整理的完整项目章程 · 教学参考"));for(const [i,line] of D.refBrief.split("\n").filter(x=>x.trim()).entries())scopeText(brief,"p",line,l.id+":ref"+i);section.append(brief);}const label=el("label","本节疑问（可选）");label.htmlFor="lesson-note-"+l.id;const t=el("textarea");t.id=label.htmlFor;t.rows=2;t.value=state.lessonNotes[l.id]||"";t.placeholder="哪里不明白，随手写下来";t.oninput=()=>{state.lessonNotes[l.id]=t.value;persist();};section.append(label,t);body.append(section);}for(const [id,key] of [["classQuestion","question"],["classSuggestion","suggestion"],["classNotes","notes"]]){$(id).value=state.classText[key]||"";$(id).oninput=()=>{state.classText[key]=$(id).value;persist();};}refreshMarks();}
+$("finishRead").onclick=()=>{state.readLessons=G.map(l=>l.id);persist();tab("evidence");$("evidence").scrollIntoView({block:"start"});};
+function learningFeedback(){return "# D20 学习反馈\n\n课堂已读（本人标记）："+state.readLessons.join("、")+"\n\n我的疑问：\n"+(state.classText.question||"未填写")+"\n\n课程建议：\n"+(state.classText.suggestion||"未填写")+"\n\n我的笔记：\n"+(state.classText.notes||"未填写")+"\n\n"+G.map(l=>"## "+l.id+" "+l.title+"\n"+(state.lessonNotes[l.id]||"未记录疑问")).join("\n\n")+"\n\n划线批注：\n"+Object.values(state.classMarks).map(m=>m.scope+"："+m.quote+"\n我的批注："+m.comment).join("\n\n")+"\n\n"+evidence();}
+$("exportFeedback").onclick=()=>download("D20-learning-feedback.md",learningFeedback());
+$("copyLearning").onclick=async()=>{try{await navigator.clipboard.writeText(learningFeedback());$("copyStatus").textContent="已复制，粘贴给老师即可。";}catch{download("D20-learning-feedback.md",learningFeedback());$("copyStatus").textContent="剪贴板不可用，已导出文件。";}};
+window.labState=()=>structuredClone(state);
+window.labApplyRemote=value=>{state=normalize(value);try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}renderFields();renderFile();renderLab();renderLesson();for(const t of document.querySelectorAll("[data-log]"))t.value=state.logs[t.dataset.log]||"";$("ownStatus").value=state.ownStatus;updateMetrics();};
