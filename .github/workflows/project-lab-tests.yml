@@ -1,9 +1,10 @@
-name: Project Lab D20 browser
+name: Project Lab D20 D21 browser
 on:
   pull_request:
     paths:
       - 'project-lab/**'
       - 'tests/project_lab_browser.py'
+      - 'tests/day21_browser.py'
       - '.github/workflows/project-lab-tests.yml'
   workflow_dispatch:
 jobs:
@@ -17,3 +18,8 @@ jobs:
       - run: pip install playwright
       - run: python -m playwright install --with-deps chromium
       - run: python tests/project_lab_browser.py
+      - run: python tests/day21_browser.py
+      - run: python -m unittest -v test_motion
+        working-directory: project-lab/day21-project
+      - run: python demo.py && python demo.py --lead-kmh 90
+        working-directory: project-lab/day21-project
