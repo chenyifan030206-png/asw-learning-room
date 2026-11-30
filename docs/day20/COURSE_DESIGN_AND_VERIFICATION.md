@@ -1,0 +1,14 @@
+# D20 教学设计与验收记录
+
+基线：main 8097f966101e0591e7bfc3afcddf9c702c32f1ed；采用 docs/PROJECT_BASED_CURRICULUM_V2.md 第1、3、4、5、6、7节；D20未实现ACC控制软件。新站 project-lab/ 为独立入口，与旧站JS、CSS、课程ID和个人数据无共享写入。D21–84路线由正式规范65行直接生成，D20唯一实际制作课程。D25最小Python闭环、D31真实C++最小切片、D55 SIL v0.1为关键节点。D24创建主工程，今日不创建虚假空工程。
+
+## 设计与教学
+目标：独立解释ACC与AEB边界、运行域、非目标、输入输出和三类故障，形成project brief。对话讲授原理、架构思考；网页仅短工单、P01–08草案、S01–08预期分类、Q01–06、参考文档、证据及路线。参考方案默认折叠；个人先写后看。D20选择文档而非代码是依照日程；不把浏览器情景分类冒充控制器仿真。D20环境预检为补充，实际完整工具链D24验证。
+
+## 资料
+2026-11-30：NHTSA https://www.nhtsa.gov/vehicle-safety/driver-assistance-technologies （ACC辅助纵向、AEB独立功能，驾驶责任）；Bosch https://www.bosch-mobility.com/en/solutions/assistance-systems/adaptive-cruise-control/ （定速与跟车需求）；Autoware https://docs.autoware.org/main/design/autoware-architecture-v1/components/control/ （通用控制命令与车辆适配分离，不等同本项目ACC）。PRIMM、逐步撤除支架、主动提取来自正式V2规范T01–04。D20候选运行域5–30m/s仅仿真教学假设，D21–23继续验证并批准，不作为行业参数。
+
+## 交付与测试
+index.html、style.css、app.js、data.js、project-brief-template.md、project-brief-reference.md。静态站无服务器、无凭据、无外部CDN；localStorage键mini-adas-project-lab:v1:d20；个人记录JSON导出/确认替换导入，个人文件副本和选区批注仅保存在本地。新站不复用旧站云同步：未实现跨设备自动同步，使用JSON备份；旧站不变。文件导出为Markdown而非虚构工程ZIP；D24后再按commit提供真实项目快照和FUNCTION_GUIDE。
+
+真实Chromium工作流验证P表单持久化、参考锁、选区批注、S/Q评分、搜索65行、证据备份恢复、文本安全和移动端宽度。预期S01–08：CRUISE、FOLLOW、PREDICT、WITHDRAW、RESET、WITHDRAW、INACTIVE、WITHDRAW；Q01–06索引0,1,2,1,2,0；这些是独立教学契约，不是程序控制行为。CI状态以PR实际结果为准；学员本地环境预检、独立任务与审查尚未执行。发布需要确认PR检查和Pages部署，不宣称真实C++验收。

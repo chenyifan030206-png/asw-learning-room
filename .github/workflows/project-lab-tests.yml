@@ -1,0 +1,19 @@
+name: Project Lab D20 browser
+on:
+  pull_request:
+    paths:
+      - 'project-lab/**'
+      - 'tests/project_lab_browser.py'
+      - '.github/workflows/project-lab-tests.yml'
+  workflow_dispatch:
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/project_lab_browser.py
