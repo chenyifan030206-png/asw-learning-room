@@ -2,7 +2,7 @@
 const G=window.ACC_GUIDED;
 const D=window.ACC_DATA, KEY="mini-adas-project-lab:v1:d20";
 const $=id=>document.getElementById(id);
-const empty=()=>({version:1,drafts:{},answers:{},checked:false,files:{},annotations:[],logs:{},ownStatus:"not_run",reference:false,lessonIndex:0,readLessons:[],lessonNotes:{}});
+const empty=()=>({version:1,drafts:{},answers:{},checked:false,files:{},annotations:[],logs:{},ownStatus:"not_run",reference:false,lessonIndex:0,readLessons:[],lessonNotes:{},readingMarks:[],question:'',suggestion:''});
 let state=empty(),file="template",storageOK=true;
 const safeStrings=(value,keys)=>Object.fromEntries(keys.filter(k=>typeof value?.[k]==="string").map(k=>[k,value[k].slice(0,200000)]));
 const logDefs=[["action","本人完成的操作"],["ai","AI辅助及本人审查方式"],["expected","独立预期及理由"],["observed","实际结果、命令、日志路径（没有则写未执行）"],["problem","遇到的问题、证据及待验证根因"],["next","遗留问题与下一步"],["oral","60–90秒本人项目口述"]];
@@ -19,10 +19,10 @@ function normalize(s){
  n.lessonNotes=safeStrings(s.lessonNotes,G.map(l=>l.id));
  n.ownStatus=["not_run","attempted","blocked","fail"].includes(s.ownStatus)?s.ownStatus:"not_run";
  n.annotations=Array.isArray(s.annotations)?s.annotations.filter(a=>a&&["template","reference"].includes(a.file)&&typeof a.quote==="string"&&typeof a.note==="string").slice(0,500).map(a=>({file:a.file,quote:a.quote.slice(0,4000),note:a.note.slice(0,8000)})):[];
- return n;
+ n.readingMarks=Array.isArray(s.readingMarks)?s.readingMarks.filter(m=>m&&typeof m.id==='string'&&G.some(l=>l.id===m.scope)&&typeof m.quote==='string'&&Number.isInteger(m.start)&&Number.isInteger(m.end)&&['yellow','green','blue'].includes(m.color)).slice(0,1000).map(m=>({id:m.id,scope:m.scope,quote:m.quote.slice(0,10000),start:m.start,end:m.end,color:m.color,note:String(m.note||'').slice(0,10000)})):[];n.question=typeof s.question==='string'?s.question.slice(0,100000):'';n.suggestion=typeof s.suggestion==='string'?s.suggestion.slice(0,100000):'';return n;
 }
 try{const raw=localStorage.getItem(KEY);if(raw)state=normalize(JSON.parse(raw));}catch(e){storageOK=false;}
-function persist(){try{if(!storageOK)throw Error("storage unavailable");localStorage.setItem(KEY,JSON.stringify(state));$("saveStatus").textContent="已保存 · "+new Date().toLocaleTimeString();}catch(e){$("saveStatus").textContent="自动保存不可用，请导出备份";}updateMetrics();}
+function persist(){try{if(!storageOK)throw Error("storage unavailable");localStorage.setItem(KEY,JSON.stringify(state));$("saveStatus").textContent="已保存 · "+new Date().toLocaleTimeString();}catch(e){$("saveStatus").textContent="自动保存不可用，请导出备份";}updateMetrics();window.dispatchEvent(new Event('project-record-changed'));}
 function correctCount(){return D.cases.filter(c=>state.answers[c[0]]===c[3]).length+D.quiz.filter(q=>state.answers[q[0]]===String(q[3])).length;}
 function updateMetrics(){$("readCount").textContent=state.readLessons.length+"/"+G.length;$("draftCount").textContent=D.fields.filter(f=>state.drafts[f[0]]?.trim()).length+"/8";$("quizCount").textContent=(state.checked?correctCount():0)+"/14";}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
@@ -48,23 +48,22 @@ $("ownStatus").onchange=()=>{state.ownStatus=$("ownStatus").value;persist();};
 function evidence(){return "# D20 个人工程记录\n\n浏览器检查："+(state.checked?correctCount()+"/14":"未检查")+"；本人独立任务："+state.ownStatus+"；真实编译/SIL：未验证。\n\n"+[["terminal","环境预检"],...logDefs].map(l=>"## "+l[1]+"\n"+(state.logs[l[0]]||"未填写")).join("\n\n")+"\n\n"+brief();}
 $("exportEvidence").onclick=()=>download("D20-evidence.md",evidence());
 $("backup").onclick=()=>download("mini-adas-D20-backup.json",JSON.stringify(state,null,2),"application/json;charset=utf-8");
-$("restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5e6)throw Error("备份超过5MB");const s=normalize(JSON.parse(await f.text()));if(!confirm("用备份替换本工作台当前记录？建议先导出当前记录。"))return;state=s;storageOK=true;persist();renderFields();renderFile();renderLab();renderLesson();for(const t of document.querySelectorAll("[data-log]"))t.value=state.logs[t.dataset.log]||"";$("ownStatus").value=state.ownStatus;}catch(err){alert("无法导入："+err.message);}finally{e.target.value="";}};
+$("restore").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>5e6)throw Error("备份超过5MB");const s=normalize(JSON.parse(await f.text()));if(!confirm("用备份替换本工作台当前记录？建议先导出当前记录。"))return;state=s;storageOK=true;persist();renderFields();renderFile();renderLab();renderLesson();window.dispatchEvent(new Event("project-record-restored"));for(const t of document.querySelectorAll("[data-log]"))t.value=state.logs[t.dataset.log]||"";$("ownStatus").value=state.ownStatus;}catch(err){alert("无法导入："+err.message);}finally{e.target.value="";}};
 function renderRoad(){const q=$("search").value.trim().toLowerCase();$("roadRows").replaceChildren();for(const r of D.roadmap.filter(r=>r.join(" ").toLowerCase().includes(q))){let div=el("div",undefined,"roadrow"),right=el("div");right.append(el("h4",r[1]),el("p","产物："+r[2]),el("p","独立验收："+r[3]));div.append(el("b",r[0]+(r[0]==="D20"?" · 当前":"")),right);$("roadRows").append(div);}}
 for(const m of D.milestones){const div=el("div",undefined,"mile");div.append(el("b",m[0]+" / D"+m[1]),el("span",m[2]),el("span","未验收"));$("milestones").append(div);}
 $("search").oninput=renderRoad;
 renderFields();renderFile();renderLab();renderLogs();renderRoad();renderLesson();updateMetrics();$("saveStatus").textContent=storageOK?"当前浏览器 · 自动保存开启":"无法读取本地记录，请先导出或导入备份";tab(["learn","work","docs","lab","evidence","roadmap"].includes(location.hash.slice(1))?location.hash.slice(1):"learn");
 
+
 function renderLesson(){
- const l=G[state.lessonIndex], nav=$("lessonNav"), body=$("lessonBody");
- nav.replaceChildren();G.forEach((item,i)=>{const b=el("button",item.id+" "+(state.readLessons.includes(item.id)?"✓ ":"")+item.title,i===state.lessonIndex?"selected":"");b.setAttribute("aria-current",i===state.lessonIndex?"step":"false");b.onclick=()=>{state.lessonIndex=i;persist();renderLesson();};nav.append(b);});
- body.replaceChildren();body.append(el("div",l.id+" · "+l.time,"overline"),el("h2",l.title),el("p","本节学完： "+l.goal,"lesson-goal"));
- for(const paragraph of l.paras)body.append(el("p",paragraph));
- const worked=el("div",undefined,"worked");worked.append(el("h3","老师带你看一个例子"),el("p",l.example.replaceAll("\\n","\n")));body.append(worked);
- const check=el("details");check.append(el("summary","先想一想："+l.question),el("p",l.answer));body.append(check);
- const label=el("label","这一节我还不懂什么？（可留空，自动保存）");label.htmlFor="lesson-note";const input=el("textarea");input.id="lesson-note";input.rows=3;input.value=state.lessonNotes[l.id]||"";input.placeholder="例如：为什么有效性不直接用0表示？";input.oninput=()=>{state.lessonNotes[l.id]=input.value;persist();};body.append(label,input);
- $("prevLesson").disabled=state.lessonIndex===0;$("nextLesson").textContent=state.lessonIndex===G.length-1?"标记已读，进入跟做练习":"标记本节已读并继续";
+ const nav=$("lessonNav"),body=$("lessonBody");nav.replaceChildren();body.replaceChildren();
+ G.forEach((l,i)=>{const b=el("button",l.id+" "+l.title);b.onclick=()=>document.getElementById("reading-"+l.id).scrollIntoView({block:"start"});nav.append(b);
+ const card=el("article",undefined,"card lesson-card");card.id="reading-"+l.id;const content=el("div");content.dataset.readScope=l.id;content.append(el("div",l.id,"overline"),el("h2",l.title));for(const p of l.paras)content.append(el("p",p));const w=el("div",undefined,"worked");w.append(el("h3","跟着看"),el("p",l.example.replaceAll("\\n","\n")));content.append(w);card.append(content);
+ if(i===0||i===3||i===4||i===5){const demo=el("div",undefined,"demo");demo.id="demo-"+l.id;card.append(demo);}
+ const label=el("label","本段疑问（可留空）");label.htmlFor="note-"+l.id;const t=el("textarea");t.id=label.htmlFor;t.rows=2;t.value=state.lessonNotes[l.id]||"";t.oninput=()=>{state.lessonNotes[l.id]=t.value;persist();};card.append(label,t);body.append(card);});
+ $("fullBrief").textContent=D.refBrief;
 }
-$("prevLesson").onclick=()=>{if(state.lessonIndex>0){state.lessonIndex--;persist();renderLesson();$("lessonBody").scrollIntoView({block:"start"});}};
-$("nextLesson").onclick=()=>{const id=G[state.lessonIndex].id;if(!state.readLessons.includes(id))state.readLessons.push(id);if(state.lessonIndex<G.length-1){state.lessonIndex++;persist();renderLesson();$("lessonBody").scrollIntoView({block:"start"});}else{persist();renderLesson();tab("work");$("work").scrollIntoView({block:"start"});}};
-$("toPractice").onclick=()=>{tab("work");$("work").scrollIntoView({block:"start"});};
-$("exportFeedback").onclick=()=>download("D20-learning-feedback.md","# D20 学习反馈\n\n已读："+state.readLessons.join("、")+"（本人标记）\n\n"+G.map(l=>"## "+l.id+" "+l.title+"\n"+(state.lessonNotes[l.id]||"未记录疑问")).join("\n\n")+"\n\n"+evidence());
+$("finishReading").onclick=()=>{state.readLessons=G.map(l=>l.id);persist();$("finishReading").textContent="已记录本次阅读（不代表验收）";};
+$("toPractice").onclick=()=>tab("work");
+function feedbackText(){return "# D20 学习反馈\n\n我的问题与笔记：\n"+state.question+"\n\n教学建议：\n"+state.suggestion+"\n\n"+G.map(l=>l.id+" "+l.title+"\n"+(state.lessonNotes[l.id]||"")).join("\n\n")+"\n\n划线批注：\n"+state.readingMarks.map(m=>m.scope+"："+m.quote+"\n疑问："+m.note).join("\n\n")+"\n\n"+evidence();}
+$("exportFeedback").onclick=()=>download("D20-learning-feedback.md",feedbackText());
