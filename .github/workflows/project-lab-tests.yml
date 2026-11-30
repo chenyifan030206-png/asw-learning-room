@@ -1,10 +1,11 @@
-name: Project Lab D20 D21 browser
+name: Project Lab D20 D21 D22 browser
 on:
   pull_request:
     paths:
       - 'project-lab/**'
       - 'tests/project_lab_browser.py'
       - 'tests/day21_browser.py'
+      - 'tests/day22_browser.py'
       - '.github/workflows/project-lab-tests.yml'
   workflow_dispatch:
 jobs:
@@ -23,3 +24,9 @@ jobs:
         working-directory: project-lab/day21-project
       - run: python demo.py && python demo.py --lead-kmh 90
         working-directory: project-lab/day21-project
+
+      - run: python tests/day22_browser.py
+      - run: python -m unittest -v test_gate
+        working-directory: project-lab/day22-project
+      - run: python demo.py --case T07 && python demo.py --case T08
+        working-directory: project-lab/day22-project
