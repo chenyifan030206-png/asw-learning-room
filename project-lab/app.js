@@ -65,7 +65,7 @@ function renderLesson(){
  for(const p of l.paras)reading.append(el("p",p));
  const demo=el("div",undefined,"worked");demo.append(el("h3",l.demonstration[0]),el("p",l.demonstration[1]));reading.append(demo);
  const ex=el("div",undefined,"worked");ex.append(el("h3","工程师的具体做法"),el("p",l.example.replaceAll("\\n","\n")));reading.append(ex);
- reading.append(el("p",l.bridge,"bridge"));card.append(reading);body.append(card);
+ reading.append(el("p",l.bridge,"bridge"));card.append(reading);addTeachingDemo(card,l.id);body.append(card);
  });
  $("teacherBrief").textContent=D.refBrief;
  if(window.renderReadingMarks)window.renderReadingMarks();
@@ -74,3 +74,26 @@ $("finishReading").onclick=()=>{state.readLessons=G.map(l=>l.id);persist();$("fi
 function feedbackText(){return "D20 学习反馈（阅读，不代表本地编译/SIL通关）\n\n我的理解与提问：\n"+state.studyNotes+"\n\n课程建议：\n"+state.studyFeedback+"\n\n划线批注：\n"+state.readingMarks.filter(m=>!m.deleted).map(m=>m.scope+"："+m.quote+"\n疑问："+m.comment).join("\n\n")+"\n\n旧版逐节疑问：\n"+G.map(l=>l.id+"："+(state.lessonNotes[l.id]||"")).join("\n")+"\n\n"+evidence();}
 async function copyFeedback(){try{await navigator.clipboard.writeText(feedbackText());$("saveStatus").textContent="学习反馈已复制，可粘贴到对话";}catch{download("D20-learning-feedback.md",feedbackText());}}
 $("copyFeedback").onclick=copyFeedback;$("copySide").onclick=copyFeedback;$("exportFeedback").onclick=()=>download("D20-learning-feedback.md",feedbackText());
+
+function addTeachingDemo(card,id){
+ const box=el("div",undefined,"teaching-demo");
+ if(id==="L01"){
+   box.append(el("h3","动手观察：如果本车不减速，车距怎样变化？"));
+   const s=el("input");s.type="range";s.min="0";s.max="8";s.step="1";s.value="0";s.id="gapTime";s.setAttribute("aria-label","经过时间（秒）");
+   const label=el("p"),road=el("div",undefined,"demo-road"),ego=el("span","本车","ego"),lead=el("span","前车","lead"),result=el("p");road.append(ego,lead);
+   function draw(){const t=Number(s.value),gap=50-5*t;label.textContent="经过 "+t+" 秒 · 本车 25 m/s · 前车 20 m/s";lead.style.left=(22+gap*1.1)+"%";result.textContent="剩余间距 = 50 − 5 × "+t+" = "+gap+" m。";}s.oninput=draw;draw();
+   box.append(label,s,road,result,el("p","拖动时间滑块。假定速度不变、初始间距50 m，仅演示两车接近，不是控制器。","muted"));
+ }else if(id==="L04"){
+   box.append(el("h3","同样是零加速度，含义一样吗？"));
+   const s=el("select");s.id="validDemo";s.setAttribute("aria-label","请求状态");for(const [v,label] of [["true","正常控制，当前需要零加速度"],["false","驾驶员取消，撤销控制权限"]]){const o=el("option",label);o.value=v;s.append(o);}const code=el("pre"),out=el("p");function draw(){code.textContent="target_acceleration_mps2 = 0.0\nrequest_valid = "+s.value;out.textContent=s.value==="true"?"下游可消费有效的零加速度请求。":"下游不得把0当作有效ACC控制请求，仿真仲裁接管。";}s.onchange=draw;draw();box.append(s,code,out);
+ }else if(id==="L05"){
+   box.append(el("h3","切换场景：为什么处理方式不同？"));
+   const scenarios=[["健康且报告无当前目标","定速候选；并非传感器失效。"],["原有ID7，暂时缺测","有限预测候选；可信度和时间边界D22确定。不能直接定速加速。"],["已超过允许缺测时间","撤销或降级控制请求，不得按健康无目标处理。"],["新测量ID9","重新确认目标、必要时初始化；不直接复用ID7的历史。"],["同周期驾驶员取消","取消优先；request_valid=false。"]];
+   const s=el("select");s.id="targetDemo";s.setAttribute("aria-label","目标情景");scenarios.forEach(([v],i)=>{const o=el("option",v);o.value=i;s.append(o);});const out=el("p");s.onchange=()=>out.textContent=scenarios[+s.value][1];s.onchange();box.append(s,out,el("p","这里是需求行为示范，尚未实现状态机。","muted"));
+ }else if(id==="L06"){
+   box.append(el("h3","跟着一帧数据，走完整个软件调用链"));
+   const steps=[["输入","本车25 m/s，目标ID7、距离50 m、相对速度−5 m/s，功能已激活。"],["检查","确认单位、时间戳、数据有效性；输入检查模块不决定加速。"],["估计","保存和更新目标状态；此处只演示数据流，不计算KF。"],["功能管理","有效前车→跟车候选；若同时取消则撤销请求。"],["控制与限制","后续D38–43根据设定时距等计算目标加速度，今天没有真实计算结果。"],["输出与反馈","发布状态、有效性、诊断；仿真仲裁处理请求，车辆模型更新下一帧。真值只进入评价。"]];
+   let i=0;const out=el("p"),flow=el("div",undefined,"demo-flow"),next=el("button","下一步"),reset=el("button","重新开始");next.id="flowNext";function draw(){flow.replaceChildren();steps.forEach(([n],j)=>{const a=el("span",n,j===i?"current":"");flow.append(a);});out.textContent=(i+1)+"/"+steps.length+" · "+steps[i][0]+"： "+steps[i][1];next.disabled=i===steps.length-1;}next.onclick=()=>{i++;draw();};reset.onclick=()=>{i=0;draw();};draw();box.append(flow,out,next,reset);
+ }else return;card.append(box);
+}
+$("jumpNotebook").onclick=()=>$("notebook").scrollIntoView({block:"start"});
