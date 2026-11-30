@@ -12,3 +12,6 @@
 index.html、style.css、app.js、data.js、project-brief-template.md、project-brief-reference.md。静态站无服务器、无凭据、无外部CDN；localStorage键mini-adas-project-lab:v1:d20；个人记录JSON导出/确认替换导入，个人文件副本和选区批注仅保存在本地。新站不复用旧站云同步：未实现跨设备自动同步，使用JSON备份；旧站不变。文件导出为Markdown而非虚构工程ZIP；D24后再按commit提供真实项目快照和FUNCTION_GUIDE。
 
 真实Chromium工作流验证P表单持久化、参考锁、选区批注、S/Q评分、搜索65行、证据备份恢复、文本安全和移动端宽度。预期S01–08：CRUISE、FOLLOW、PREDICT、WITHDRAW、RESET、WITHDRAW、INACTIVE、WITHDRAW；Q01–06索引0,1,2,1,2,0；这些是独立教学契约，不是程序控制行为。CI状态以PR实际结果为准；学员本地环境预检、独立任务与审查尚未执行。发布需要确认PR检查和Pages部署，不宣称真实C++验收。
+
+## V2.1 初学者导学重构（2026-11-30）
+用户明确反馈此前工单式起始难以独立完成。保持D20目标与D21–84路线，改为8节完整讲解（L01–08）、具体例子、可展开自测、逐节疑问、已读进度、先示范后P01–08跟做。约70%时间讲授只是建议；不再要求零基础先独立设计。学习说明书guide.html与LEARNING_GUIDE.md、反馈导出随站。原KEY与v1备份格式保留，仅新增lessonIndex/readLessons/lessonNotes；旧数据缺字段用默认值。在线题目与ID、个人副本、批注、记录及旧站不改。D20无真实代码，预检不替代编译。回归增加首屏、教学顺序、旧备份兼容、疑问保存、说明书移动端检查。

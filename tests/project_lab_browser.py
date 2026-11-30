@@ -8,7 +8,19 @@ with sync_playwright() as p:
     errors=[]
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto((root/"project-lab/index.html").as_uri())
+    page.wait_for_selector("#lessonBody h2")
+    assert page.locator("#learn").is_visible()
+    assert page.locator(".lesson-nav button").count()==8
+    page.fill("#lesson-note","为什么需要接口？")
+    page.click("#nextLesson")
+    assert page.locator("#readCount").inner_text()=="1/8"
+    page.reload()
+    assert "需求" in page.locator("#lessonBody h2").inner_text()
+    page.click("#prevLesson")
+    assert page.input_value("#lesson-note")=="为什么需要接口？"
+    page.locator("[data-tab=work]").click()
     page.wait_for_selector("#draft-problem")
+    assert page.locator("#fields .worked").count()==8
     page.fill("#draft-problem","我的独立设计")
     assert page.locator("#draftCount").inner_text()=="1/8"
     page.reload()
@@ -50,13 +62,23 @@ with sync_playwright() as p:
     assert content["logs"]["terminal"]=="真实版本待核对"
     assert content["ownStatus"]=="blocked"
     assert content["drafts"]["problem"]=="我的独立设计"
+    assert content["lessonNotes"]["L01"]=="为什么需要接口？"
+    assert content["readLessons"]==["L01"]
     # 新备份可恢复，输入只走textContent/value，不执行HTML。
     page.on("dialog",lambda dialog:dialog.accept())
+    # 模拟旧版备份：没有新讲解字段，旧草案与个人记录仍能恢复。
+    for k in ("lessonIndex","readLessons","lessonNotes"): content.pop(k)
     content["drafts"]["problem"]="<script>bad</script>"
     page.locator("#restore").set_input_files({"name":"backup.json","mimeType":"application/json","buffer":json.dumps(content).encode()})
     page.locator("[data-tab=work]").click()
     page.wait_for_function("document.getElementById('draft-problem').value === '<script>bad</script>'")
     page.set_viewport_size({"width":390,"height":844})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator("[data-tab=learn]").click()
+    assert page.locator("#readCount").inner_text()=="0/8"
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.goto((root/"project-lab/guide.html").as_uri())
+    assert page.locator("h1").inner_text().startswith("Mini-ADAS")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors,errors
     browser.close()
