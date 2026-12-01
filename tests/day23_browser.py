@@ -35,7 +35,7 @@ with sync_playwright() as p:
         assert z.testzip() is None and len(z.namelist())==12
         for name in z.namelist():
             assert name.startswith("D23-architecture-reference/")
-            assert z.read(name)==(root/"project-lab/day22-project"/name).read_bytes()
+            assert z.read(name)==(root/"project-lab/day23-project"/Path(name).name).read_bytes()
     remote={}
     def api(route):
         req=route.request
