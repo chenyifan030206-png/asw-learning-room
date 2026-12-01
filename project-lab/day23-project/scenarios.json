@@ -1,0 +1,721 @@
+{
+  "cases": [
+    {
+      "id": "T01",
+      "title": "正常有目标",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "FOLLOW",
+        "TARGET"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "健康无目标",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "ABSENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": null,
+        "estimate_usable": false
+      },
+      "expected": [
+        "CRUISE",
+        "NO_TARGET"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "取消+制动+坏距离",
+      "input": {
+        "active": true,
+        "cancel": true,
+        "brake": true,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": null,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "CANCEL"
+      ],
+      "requirements": [
+        "R01"
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "制动覆盖",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": true,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "BRAKE"
+      ],
+      "requirements": [
+        "R02"
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "未激活",
+      "input": {
+        "active": false,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "INACTIVE",
+        "NOT_ACTIVE"
+      ],
+      "requirements": [
+        "R03"
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "99 ms",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 901,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "FOLLOW",
+        "TARGET"
+      ],
+      "requirements": [
+        "R05"
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "100 ms",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 900,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "FOLLOW",
+        "TARGET"
+      ],
+      "requirements": [
+        "R05"
+      ]
+    },
+    {
+      "id": "T08",
+      "title": "101 ms",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 899,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "STALE"
+      ],
+      "requirements": [
+        "R05"
+      ]
+    },
+    {
+      "id": "T09",
+      "title": "未来时间戳",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 1001,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "TIME"
+      ],
+      "requirements": [
+        "R05"
+      ]
+    },
+    {
+      "id": "T10",
+      "title": "最低速度5",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 5,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "FOLLOW",
+        "TARGET"
+      ],
+      "requirements": [
+        "R04"
+      ]
+    },
+    {
+      "id": "T11",
+      "title": "低于5",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 4.99,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "SPEED"
+      ],
+      "requirements": [
+        "R04"
+      ]
+    },
+    {
+      "id": "T12",
+      "title": "最高速度30",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 30,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "FOLLOW",
+        "TARGET"
+      ],
+      "requirements": [
+        "R04"
+      ]
+    },
+    {
+      "id": "T13",
+      "title": "高于30",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 30.01,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "SPEED"
+      ],
+      "requirements": [
+        "R04"
+      ]
+    },
+    {
+      "id": "T14",
+      "title": "传感器故障+无目标",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": false,
+        "target_state": "ABSENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "SENSOR"
+      ],
+      "requirements": [
+        "R04",
+        "R06"
+      ]
+    },
+    {
+      "id": "T15",
+      "title": "短时缺测且估计可用",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "PREDICT",
+        "SHORT_MISSING"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    },
+    {
+      "id": "T16",
+      "title": "短时缺测但无估计",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": null,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "NO_ESTIMATE"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    },
+    {
+      "id": "T17",
+      "title": "缺测超时",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1000,
+        "sample_ms": 899,
+        "gap_m": 50,
+        "estimate_usable": true
+      },
+      "expected": [
+        "WITHDRAW",
+        "STALE"
+      ],
+      "requirements": [
+        "R05",
+        "R06"
+      ]
+    },
+    {
+      "id": "T18",
+      "title": "接触或重叠",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 0,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "GAP"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    },
+    {
+      "id": "T19",
+      "title": "未知目标状态",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "UNKNOWN",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "TARGET_STATE"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    },
+    {
+      "id": "T20",
+      "title": "错误布尔类型",
+      "input": {
+        "active": true,
+        "cancel": 1,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "FLAGS"
+      ],
+      "requirements": [
+        "R07"
+      ]
+    },
+    {
+      "id": "T21",
+      "title": "健康标志错误类型",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": 1,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "SENSOR"
+      ],
+      "requirements": [
+        "R04",
+        "R07"
+      ]
+    },
+    {
+      "id": "T22",
+      "title": "无目标报告也会超时",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "ABSENT",
+        "now_ms": 1000,
+        "sample_ms": 899,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "STALE"
+      ],
+      "requirements": [
+        "R05"
+      ]
+    },
+    {
+      "id": "T23",
+      "title": "无时间戳",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": null,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "TIME"
+      ],
+      "requirements": [
+        "R05"
+      ]
+    },
+    {
+      "id": "T24",
+      "title": "负间距",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1000,
+        "sample_ms": 980,
+        "gap_m": -1,
+        "estimate_usable": false
+      },
+      "expected": [
+        "WITHDRAW",
+        "GAP"
+      ],
+      "requirements": [
+        "R06"
+      ]
+    }
+  ],
+  "sequence": [
+    {
+      "id": "F01",
+      "title": "健康无目标",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "ABSENT",
+        "now_ms": 1000,
+        "sample_ms": 1000,
+        "gap_m": null,
+        "estimate_usable": false
+      },
+      "expected": [
+        "CRUISE",
+        "NO_TARGET"
+      ]
+    },
+    {
+      "id": "F02",
+      "title": "有效目标",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "PRESENT",
+        "now_ms": 1020,
+        "sample_ms": 1020,
+        "gap_m": 50,
+        "estimate_usable": false
+      },
+      "expected": [
+        "FOLLOW",
+        "TARGET"
+      ]
+    },
+    {
+      "id": "F03",
+      "title": "短时缺测",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1040,
+        "sample_ms": 1020,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "PREDICT",
+        "SHORT_MISSING"
+      ]
+    },
+    {
+      "id": "F04",
+      "title": "缺测继续，驾驶员取消",
+      "input": {
+        "active": true,
+        "cancel": true,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1060,
+        "sample_ms": 1020,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "WITHDRAW",
+        "CANCEL"
+      ]
+    },
+    {
+      "id": "F05",
+      "title": "上游仍报告未激活",
+      "input": {
+        "active": false,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1080,
+        "sample_ms": 1020,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "INACTIVE",
+        "NOT_ACTIVE"
+      ]
+    },
+    {
+      "id": "F06",
+      "title": "上游仍未激活",
+      "input": {
+        "active": false,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1100,
+        "sample_ms": 1020,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "INACTIVE",
+        "NOT_ACTIVE"
+      ]
+    },
+    {
+      "id": "F07",
+      "title": "仍未激活，年龄100ms",
+      "input": {
+        "active": false,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1120,
+        "sample_ms": 1020,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "INACTIVE",
+        "NOT_ACTIVE"
+      ]
+    },
+    {
+      "id": "F08",
+      "title": "上游重新激活但数据已过期",
+      "input": {
+        "active": true,
+        "cancel": false,
+        "brake": false,
+        "ego_mps": 25,
+        "healthy": true,
+        "target_state": "MISSING",
+        "now_ms": 1140,
+        "sample_ms": 1020,
+        "gap_m": null,
+        "estimate_usable": true
+      },
+      "expected": [
+        "WITHDRAW",
+        "STALE"
+      ]
+    }
+  ]
+}
