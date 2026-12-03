@@ -15,11 +15,12 @@ $("copyFeedback").onclick=copyFeedback;$("copySide").onclick=copyFeedback;$("jum
 $("finishReading").onclick=()=>{state.readLessons=G.map(l=>l.id);persist();};
 $("backup").onclick=()=>download("mini-adas-D23-backup.json",JSON.stringify(state,null,2),"application/json");
 $("restore").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>5e6)throw Error("备份过大");const n=normalize(JSON.parse(await f.text()));if(!confirm("恢复D23记录？请先备份当前内容。"))return;state=n;persist();refreshD23Files();window.dispatchEvent(new Event("project-record-restored"));}catch(err){alert(err.message);}finally{e.target.value="";}};
-function refreshD23Files(){if(document.activeElement!==$("personalFile"))$("personalFile").value=state.files[file]??A[file];}
+// 历史个人副本仍留在state.files、备份及云同步中；不再显示编辑面板。
+function refreshD23Files(){}
 window.refreshD21Files=refreshD23Files;
-for(const k of Object.keys(A)){const opt=el("option",k);opt.value=k;$("fileSelect").append(opt);}
-function renderFile(){file=$("fileSelect").value;window.CodeDictionary.render($("fileSource"),file,A[file],window.D23_DICTIONARY);$("fileSource").dataset.scope="code:"+file;refreshD23Files();if(window.renderReadingMarks)window.renderReadingMarks();}
-$("fileSelect").onchange=renderFile;$("personalFile").oninput=()=>{state.files[file]=$("personalFile").value;persist();};$("exportFile").onclick=()=>download("D23-personal-"+file,$("personalFile").value);
+for(const k of Object.keys(A)){const opt=el("option",k);opt.value=k;$("fileSelect").append(opt);const tab=el("button",k,"source-tab");tab.type="button";tab.dataset.file=k;tab.onclick=()=>{$("fileSelect").value=k;renderFile();};$("sourceTabs").append(tab);}
+function renderFile(){file=$("fileSelect").value;$("sourceFileName").textContent=file;for(const tab of $("sourceTabs").children){const active=tab.dataset.file===file;tab.classList.toggle("active",active);tab.setAttribute("aria-pressed",String(active));}window.CodeDictionary.render($("fileSource"),file,A[file],window.D23_DICTIONARY);$("fileSource").dataset.scope="code:"+file;refreshD23Files();if(window.renderReadingMarks)window.renderReadingMarks();}
+$("fileSelect").onchange=renderFile;$("copySource").onclick=async()=>{try{await navigator.clipboard.writeText(A[file]);$("sourceCopyStatus").textContent="已复制原始源码";}catch{download(file,A[file]);$("sourceCopyStatus").textContent="剪贴板不可用，已改为下载原始文件";}};
 // 浏览器中的教学等价实现：只接受JSON案例，不执行Python。
 function decideJS(f){
  const out=(mode,reason)=>[mode,reason];

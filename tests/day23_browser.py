@@ -9,6 +9,13 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto((root/"project-lab/d23.html").as_uri())
     assert page.locator(".lesson-card").count()==6
+    assert page.locator("#personalFile").count()==0
+    assert page.locator("#sourceTabs button").count()==12
+    page.locator('#sourceTabs [data-file="application.py"]').click()
+    assert page.input_value("#fileSelect")=="application.py"
+    assert page.locator("#fileSource .tok-keyword").count()>0
+    assert page.locator("#fileSource .tok-comment").count()>0
+    assert page.locator("#fileSource .tok-string").count()>0
     # 新词典默认关闭，原始源码的字符与行号必须完整对应。
     assert not page.locator("#lineDictionary").is_visible()
     all_dict=page.evaluate("window.D23_DICTIONARY")
@@ -37,7 +44,7 @@ with sync_playwright() as p:
     assert "Decision" in page.locator("#dictExplanation").inner_text()
     page.click("#dictClose")
     # 跨行选区不弹词典，且按原始源码字符偏移保存批注。
-    page.locator("#fileSource").evaluate("""e=>{const a=e.querySelector('[data-line="10"]').firstChild,b=e.querySelector('[data-line="11"]').firstChild;let r=document.createRange();r.setStart(a,4);r.setEnd(b,14);let s=getSelection();s.removeAllRanges();s.addRange(r);e.querySelector('[data-line="11"]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));e.querySelector('[data-line="11"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));}""")
+    page.locator("#fileSource").evaluate("""e=>{const a=e.querySelector('[data-line="10"]'),b=e.querySelector('[data-line="11"]');function pos(node,offset){const w=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){if(offset<=n.length)return [n,offset];offset-=n.length;}throw Error('offset');}let r=document.createRange();r.setStart(...pos(a,4));r.setEnd(...pos(b,14));let s=getSelection();s.removeAllRanges();s.addRange(r);e.querySelector('[data-line="11"]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));e.querySelector('[data-line="11"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));}""")
     assert page.locator("#markPopup").is_visible()
     assert not page.locator("#lineDictionary").is_visible()
     page.select_option("#markColor","green")
@@ -67,10 +74,11 @@ with sync_playwright() as p:
     page.select_option("#markColor","blue")
     page.fill("#markComment","需求疑问")
     page.click("#markClose")
-    page.fill("#personalFile","个人源码")
+    # 模拟旧版已保存的个人副本；新界面不显示但必须保留数据。
+    page.evaluate('()=>{state.files["d23_demo.py"]="个人源码";persist()}')
     page.reload()
     assert page.input_value("#studyNotes")=="D23问题"
-    assert page.input_value("#personalFile")=="个人源码"
+    assert page.evaluate('state.files["d23_demo.py"]')=="个人源码"
     assert "需求疑问" in page.locator("#marksList").inner_text()
     with page.expect_download() as d: page.click("#downloadZip")
     with zipfile.ZipFile(d.value.path()) as z:
@@ -106,7 +114,13 @@ with sync_playwright() as p:
     assert page.locator("#lineDictionary").is_visible()
     assert page.evaluate("document.querySelector('#lineDictionary').getBoundingClientRect().width <= innerWidth")
     page.click("#dictClose")
-    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    for width in (390, 768, 1024, 1440):
+        page.set_viewport_size({"width":width,"height":844})
+        for name in all_dict:
+            page.select_option("#fileSelect",name)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,name)
+            assert page.evaluate("()=>{const p=document.querySelector('#fileSource');return p.scrollWidth<=p.clientWidth+1}"),(width,name)
+            assert page.locator("#fileSource").text_content()==(root/"project-lab/day23-project"/name).read_text(encoding="utf-8")
     assert not errors,errors
     b.close()
 print("D23 browser, 24 independent golden cases plus 8-frame sequence, ZIP and mocked private sync passed")
