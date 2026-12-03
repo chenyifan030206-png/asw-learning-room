@@ -9,6 +9,48 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.goto((root/"project-lab/d23.html").as_uri())
     assert page.locator(".lesson-card").count()==6
+    # 新词典默认关闭，原始源码的字符与行号必须完整对应。
+    assert not page.locator("#lineDictionary").is_visible()
+    all_dict=page.evaluate("window.D23_DICTIONARY")
+    assert len(all_dict)==8
+    for name, entries in all_dict.items():
+        source=(root/"project-lab/day23-project"/name).read_text(encoding="utf-8")
+        assert [e["line"] for e in entries]==source.splitlines(),name
+        assert all(e["explanation"].strip() for e in entries),name
+        page.select_option("#fileSelect",name)
+        assert page.locator("#fileSource").text_content()==source,name
+        assert page.locator("#fileSource .dict-line").count()==len(entries)
+        # 检查每个文件首尾的真实解释均可打开。
+        for n in [1,len(entries)]:
+            page.locator(f'#fileSource [data-line="{n}"]').click()
+            assert page.locator("#lineDictionary").is_visible()
+            assert page.locator("#dictExplanation").inner_text()==entries[n-1]["explanation"]
+            page.click("#dictClose")
+        assert not page.locator("#lineDictionary").is_visible()
+    page.select_option("#fileSelect","application.py")
+    page.locator('#fileSource [data-line="7"]').click()
+    assert "source.read()" in page.locator("#dictExplanation").inner_text()
+    page.keyboard.press("Escape")
+    assert not page.locator("#lineDictionary").is_visible()
+    page.locator('#fileSource [data-line="19"]').focus()
+    page.keyboard.press("Enter")
+    assert "Decision" in page.locator("#dictExplanation").inner_text()
+    page.click("#dictClose")
+    # 跨行选区不弹词典，且按原始源码字符偏移保存批注。
+    page.locator("#fileSource").evaluate("""e=>{const a=e.querySelector('[data-line="10"]').firstChild,b=e.querySelector('[data-line="11"]').firstChild;let r=document.createRange();r.setStart(a,4);r.setEnd(b,14);let s=getSelection();s.removeAllRanges();s.addRange(r);e.querySelector('[data-line="11"]').dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));e.querySelector('[data-line="11"]').dispatchEvent(new MouseEvent('click',{bubbles:true}));}""")
+    assert page.locator("#markPopup").is_visible()
+    assert not page.locator("#lineDictionary").is_visible()
+    page.select_option("#markColor","green")
+    page.fill("#markComment","源码跨行批注")
+    page.click("#markClose")
+    page.reload()
+    assert "源码跨行批注" in page.locator("#marksList").inner_text()
+    page.select_option("#fileSelect","application.py")
+    assert page.evaluate("""()=>{let m=state.readingMarks.find(x=>x.comment==="源码跨行批注");return !!m&&document.querySelector("#fileSource").textContent.slice(m.start,m.end)===m.quote&&m.quote.includes("\\n")}""")
+    assert not page.locator("#lineDictionary").is_visible()
+    page.select_option("#fileSelect","README.md")
+    assert page.locator("#fileSource .dict-line").count()==0
+    page.select_option("#fileSelect","d23_demo.py")
     cases=json.loads((root/"project-lab/day23-project/scenarios.json").read_text())
     for c in cases["cases"]+cases["sequence"]:
         assert page.evaluate("(f)=>window.d23Decide(f)",c["input"])==c["expected"],c["id"]
@@ -59,6 +101,11 @@ with sync_playwright() as p:
     assert json.loads(base64.b64decode(remote["content"]))["fields"]["studyNotes"]["value"]=="D23自动同步"
     page.click("#syncDisconnect")
     page.set_viewport_size({"width":390,"height":844})
+    page.select_option("#fileSelect","application.py")
+    page.locator('#fileSource [data-line="7"]').click()
+    assert page.locator("#lineDictionary").is_visible()
+    assert page.evaluate("document.querySelector('#lineDictionary').getBoundingClientRect().width <= innerWidth")
+    page.click("#dictClose")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors,errors
     b.close()
