@@ -45,6 +45,7 @@ with sync_playwright() as p:
     page.click("#markClose")
     page.reload()
     assert "源码跨行批注" in page.locator("#marksList").inner_text()
+    page.select_option("#fileSelect","application.py")
     assert page.evaluate("""()=>{let m=state.readingMarks.find(x=>x.comment==="源码跨行批注");return !!m&&document.querySelector("#fileSource").textContent.slice(m.start,m.end)===m.quote&&m.quote.includes("\\n")}""")
     assert not page.locator("#lineDictionary").is_visible()
     page.select_option("#fileSelect","README.md")
