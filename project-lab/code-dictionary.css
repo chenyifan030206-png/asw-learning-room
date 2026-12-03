@@ -17,3 +17,19 @@ pre.dictionary-source{white-space:pre;overflow-wrap:normal;overflow-x:auto;paddi
 #source .codegrid>div{min-width:0;max-width:100%}
 #source pre.dictionary-source{width:100%;max-width:100%;contain:inline-size}
 @media(max-width:850px){#source .codegrid{grid-template-columns:minmax(0,1fr)}}
+
+/* V3: full-width read-only VS Code-inspired source reader, with wrapping and no horizontal scrollbar. */
+.source-reader{min-width:0;max-width:100%;border:1px solid #343434;border-radius:8px;background:#1e1e1e;color:#d4d4d4;overflow-wrap:anywhere;margin-top:14px}
+.source-tabs{display:flex;flex-wrap:wrap;gap:1px;background:#252526;border-bottom:1px solid #383838;border-radius:8px 8px 0 0;padding:3px}
+.source-tabs .source-tab{border:0;border-radius:0;background:#2d2d2d;color:#a9b0b6;font:12px/1.5 ui-monospace,Consolas,monospace;padding:8px 10px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.source-tabs .source-tab.active{background:#1e1e1e;color:#f1f1f1;box-shadow:inset 0 2px #569cd6}
+.source-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;color:#c7d0d7;font-size:12px;border-bottom:1px solid #333}
+.source-toolbar strong{color:#e6e6e6;overflow-wrap:anywhere}.source-toolbar span{margin-left:auto;color:#a8adb2}.source-toolbar button{background:#303033;color:#e8e8e8;border-color:#555;padding:4px 8px;font-size:12px}
+.source-reader #dictHint{color:#b3bbc3;margin:10px 12px}
+.source-reader #fileSource{background:#1e1e1e;color:#d4d4d4;border-radius:0 0 8px 8px;margin:0;padding:8px 8px 18px;width:100%;max-width:100%;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;overflow:visible;tab-size:4;font:14px/1.7 Consolas,"Cascadia Code",ui-monospace,monospace}
+.source-reader .dict-line{display:inline-block;width:100%;min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;padding-left:4.2em;min-height:1.7em;border-radius:0;vertical-align:top}
+.source-reader .dict-line::before{color:#858585}
+.source-reader .dict-line::after{content:"";position:absolute;left:4.2em;top:0;bottom:0;width:min(calc(var(--indent-cols,0)*1ch),calc(100% - 4.2em));background:repeating-linear-gradient(to right,#404040 0 1px,transparent 1px 4ch);pointer-events:none;z-index:0}
+.source-reader .dict-line:hover,.source-reader .dict-line:focus-visible,.source-reader .dict-line.dict-active{background:#292d32}
+.tok-keyword{color:#c586c0}.tok-string{color:#ce9178}.tok-comment{color:#6a9955}.tok-number{color:#b5cea8}.tok-literal,.tok-constant{color:#569cd6}.tok-function{color:#dcdcaa}.tok-type{color:#4ec9b0}.tok-identifier,.tok-key{color:#9cdcfe}.tok-operator{color:#d4d4d4}
+@media(max-width:640px){.source-reader #fileSource{font-size:12px}.source-reader .dict-line{padding-left:3.6em}.source-reader .dict-line::after{left:3.6em;width:min(calc(var(--indent-cols,0)*1ch),calc(100% - 3.6em))}.source-toolbar span{margin-left:0}}
