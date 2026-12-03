@@ -18,7 +18,7 @@ $("restore").onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.
 function refreshD23Files(){if(document.activeElement!==$("personalFile"))$("personalFile").value=state.files[file]??A[file];}
 window.refreshD21Files=refreshD23Files;
 for(const k of Object.keys(A)){const opt=el("option",k);opt.value=k;$("fileSelect").append(opt);}
-function renderFile(){file=$("fileSelect").value;$("fileSource").textContent=A[file];$("fileSource").dataset.scope="code:"+file;refreshD23Files();if(window.renderReadingMarks)window.renderReadingMarks();}
+function renderFile(){file=$("fileSelect").value;window.CodeDictionary.render($("fileSource"),file,A[file],window.D23_DICTIONARY);$("fileSource").dataset.scope="code:"+file;refreshD23Files();if(window.renderReadingMarks)window.renderReadingMarks();}
 $("fileSelect").onchange=renderFile;$("personalFile").oninput=()=>{state.files[file]=$("personalFile").value;persist();};$("exportFile").onclick=()=>download("D23-personal-"+file,$("personalFile").value);
 // 浏览器中的教学等价实现：只接受JSON案例，不执行Python。
 function decideJS(f){
