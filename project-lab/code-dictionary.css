@@ -12,3 +12,8 @@ pre.dictionary-source{white-space:pre;overflow-wrap:normal;overflow-x:auto;paddi
 #lineDictionary p{white-space:pre-wrap;line-height:1.85;font-size:15px}
 #dictHint{font-size:13px;line-height:1.6}
 @media(max-width:640px){#lineDictionary{padding:15px}.dict-line{padding-left:3.6em}.dict-line::before{width:2.8em}}
+/* Prevent the source's intrinsic long-line width from enlarging its grid track. */
+#source .codegrid{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#source .codegrid>div{min-width:0;max-width:100%}
+#source pre.dictionary-source{width:100%;max-width:100%;contain:inline-size}
+@media(max-width:850px){#source .codegrid{grid-template-columns:minmax(0,1fr)}}
