@@ -18,23 +18,23 @@ window.CodeDictionary=(()=>{
  // 教学用轻量语法着色：逐个词法片段保留原字符；支持跨行三引号、注释、字符串、关键字、数字等。
  function colorizer(name){
    let triple=null;
-   const python=name.endsWith(".py"),json=name.endsWith(".json");
+   const python=name.endsWith(".py"),json=name.endsWith(".json"),c=name.endsWith(".c");
    const keywords=new Set("and as assert async await break class continue def del elif else except False finally for from global if import in is lambda None nonlocal not or pass raise return True try while with yield".split(" "));
    const builtins=new Set("bool int float str object list dict tuple set len type print zip range super enumerate abs min max sum isinstance open Exception ValueError TypeError OverflowError EOFError OSError FileNotFoundError SystemExit".split(" "));
    return function paint(row,line){
      const emit=(text,kind)=>{if(!text)return;if(!kind){row.append(document.createTextNode(text));return;}const span=document.createElement("span");span.className="tok-"+kind;span.textContent=text;row.append(span);};
-     if(!python&&!json){emit(line);return;}
+     if(!python&&!json&&!c){emit(line,name===".gitignore"&&line.trimStart().startsWith("#")?"comment":"");return;}
      let i=0,decl="";
      while(i<line.length){
        const rest=line.slice(i);
        if(triple){const end=line.indexOf(triple,i);if(end<0){emit(rest,"string");break;}emit(line.slice(i,end+3),"string");i=end+3;triple=null;continue;}
-       if(python&&rest.startsWith("#")){emit(rest,"comment");break;}
+       if((python&&rest.startsWith("#"))||(c&&(rest.startsWith("//")||rest.startsWith("/*")))){emit(rest,"comment");break;}
        const start=rest.match(python?/^(?:[rRuUbBfF]{0,2})("""|'''|"|')/:/^(")/);
        if(start){const quote=start[1];let j=i+start[0].length,closed=false;while(j<line.length){if(line[j]==="\\"){j+=2;continue;}if(line.startsWith(quote,j)){j+=quote.length;closed=true;break;}j++;}j=Math.min(j,line.length);if(!closed&&quote.length===3)triple=quote;emit(line.slice(i,j),json&&/^\s*:/.test(line.slice(j))?"key":"string");i=j;continue;}
        const num=rest.match(/^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|(?:\d[\d_]*(?:\.[\d_]*)?|\.\d[\d_]*)(?:[eE][+-]?\d[\d_]*)?)/);
        if(num){emit(num[0],"number");i+=num[0].length;continue;}
        const word=rest.match(/^[A-Za-z_]\w*/);
-       if(word){const w=word[0];let k="";if(json&&["true","false","null"].includes(w))k="literal";else if(python){if(decl){k=decl;decl="";}else if(["True","False","None"].includes(w))k="literal";else if(keywords.has(w)){k="keyword";if(w==="def")decl="function";if(w==="class")decl="type";}else if(builtins.has(w))k="type";else if(/^\s*\(/.test(rest.slice(w.length)))k="function";else if(/^[A-Z][A-Z_0-9]*$/.test(w))k="constant";else k="identifier";}emit(w,k);i+=w.length;continue;}
+       if(word){const w=word[0];let k="";if(json&&["true","false","null"].includes(w))k="literal";else if(c){k=["int","double","void","return","char","float","if","else"].includes(w)?"keyword":/^\s*\(/.test(rest.slice(w.length))?"function":"identifier";}else if(python){if(decl){k=decl;decl="";}else if(["True","False","None"].includes(w))k="literal";else if(keywords.has(w)){k="keyword";if(w==="def")decl="function";if(w==="class")decl="type";}else if(builtins.has(w))k="type";else if(/^\s*\(/.test(rest.slice(w.length)))k="function";else if(/^[A-Z][A-Z_0-9]*$/.test(w))k="constant";else k="identifier";}emit(w,k);i+=w.length;continue;}
        const ws=rest.match(/^\s+/);if(ws){emit(ws[0]);i+=ws[0].length;continue;}
        emit(line[i],/[()[\]{}:.,=+\-*/<>!%@&|^~]/.test(line[i])?"operator":"");i++;
      }

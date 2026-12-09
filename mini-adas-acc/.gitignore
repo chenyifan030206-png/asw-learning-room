@@ -1,0 +1,9 @@
+# 不提交解释器缓存、编译产物或私人记录。
+__pycache__/
+*.pyc
+build/
+*.obj
+*.exe
+.env
+.venv/
+local-evidence/
