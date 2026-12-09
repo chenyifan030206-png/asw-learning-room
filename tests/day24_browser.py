@@ -27,7 +27,7 @@ with sync_playwright() as p:
         assert (root/"mini-adas-acc"/name).read_bytes()==(root/"project-lab/day23-project"/name).read_bytes(),name
     assert len(all_dict)==11
     for name, entries in all_dict.items():
-        source=(root/"project-lab/day23-project"/name).read_text(encoding="utf-8")
+        source=(root/"mini-adas-acc"/name).read_text(encoding="utf-8")
         assert [e["line"] for e in entries]==source.splitlines(),name
         assert all(e["explanation"].strip() for e in entries),name
         page.select_option("#fileSelect",name)
@@ -64,7 +64,7 @@ with sync_playwright() as p:
     page.select_option("#fileSelect","README.md")
     assert page.locator("#fileSource .dict-line").count()==0
     page.select_option("#fileSelect","d23_demo.py")
-    cases=json.loads((root/"project-lab/day23-project/scenarios.json").read_text())
+    cases=json.loads((root/"mini-adas-acc/scenarios.json").read_text())
     for c in cases["cases"]+cases["sequence"]:
         assert page.evaluate("(f)=>window.d24Decide(f)",c["input"])==c["expected"],c["id"]
     page.click("#nextFrame")
@@ -91,7 +91,7 @@ with sync_playwright() as p:
         assert z.testzip() is None and len(z.namelist())==15
         for name in z.namelist():
             assert name.startswith("mini-adas-acc/")
-            assert z.read(name)==(root/"project-lab/day23-project"/Path(name).name).read_bytes()
+            assert z.read(name)==(root/"mini-adas-acc"/Path(name).name).read_bytes()
     remote={}
     def api(route):
         req=route.request
@@ -126,7 +126,7 @@ with sync_playwright() as p:
             page.select_option("#fileSelect",name)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),(width,name)
             assert page.evaluate("()=>{const p=document.querySelector('#fileSource');return p.scrollWidth<=p.clientWidth+1}"),(width,name)
-            assert page.locator("#fileSource").text_content()==(root/"project-lab/day23-project"/name).read_text(encoding="utf-8")
+            assert page.locator("#fileSource").text_content()==(root/"mini-adas-acc"/name).read_text(encoding="utf-8")
     assert not errors,errors
     b.close()
 print("D24 browser, 24 independent golden cases plus 8-frame sequence, ZIP and mocked private sync passed")
