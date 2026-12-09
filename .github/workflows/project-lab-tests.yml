@@ -1,4 +1,4 @@
-name: Project Lab D20–D23 browser
+name: Project Lab D20–D24 browser
 on:
   pull_request:
     paths:
@@ -7,6 +7,8 @@ on:
       - 'tests/day21_browser.py'
       - 'tests/day22_browser.py'
       - 'tests/day23_browser.py'
+      - 'tests/day24_browser.py'
+      - 'mini-adas-acc/**'
       - '.github/workflows/project-lab-tests.yml'
   workflow_dispatch:
 jobs:
@@ -38,3 +40,9 @@ jobs:
       - run: python d23_demo.py --case sequence && python d23_demo.py --case T07
         working-directory: project-lab/day23-project
       - run: python project-lab/day23-project/d23_demo.py --case T08
+
+      - run: python tests/day24_browser.py
+      - run: python d24_check.py && python d23_demo.py --case sequence && python -m unittest -v test_architecture
+        working-directory: mini-adas-acc
+      - run: python mini-adas-acc/d24_check.py && python mini-adas-acc/d23_demo.py --case T08
+      - run: cc -std=c11 -Wall -Wextra -Werror mini-adas-acc/c_probe.c -o /tmp/mini-adas-c-probe && /tmp/mini-adas-c-probe
